@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "706757572380",
+    "project_id": "notes-7340c",
+    "storage_bucket": "notes-7340c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:706757572380:android:b8127008160d38f911ecd9",
+        "android_client_info": {
+          "package_name": "com.example.catacutan_ff"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDUbK3wv-My_xncPqqYHjA-XhueO543xnI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
