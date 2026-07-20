@@ -4,11 +4,12 @@ class CrudService {
   final CollectionReference items =
       FirebaseFirestore.instance.collection('items');
 
-  Future<void> addItem(String name, int quantity) {
+  Future<void> addItem(String name, int quantity, {String? imageUrl}) {
     return items.add({
       'name': name,
       'quantity': quantity,
       'isFavorite': false,
+      'imageUrl': imageUrl,
       'createdAt': Timestamp.now(),
     });
   }
@@ -17,13 +18,15 @@ class CrudService {
     return items.orderBy('createdAt', descending: true).snapshots();
   }
 
-
-
-  Future<void> updateItem(String id, String name, int quantity) {
-    return items.doc(id).update({
+  Future<void> updateItem(String id, String name, int quantity, {String? imageUrl}) {
+    final data = {
       'name': name,
       'quantity': quantity,
-    });
+    };
+    if (imageUrl != null) {
+      data['imageUrl'] = imageUrl;
+    }
+    return items.doc(id).update(data);
   }
 
   Future<void> toggleFavorite(String id, bool current) {

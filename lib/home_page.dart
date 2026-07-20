@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:catacutan_ff/crud_service.dart';
 import 'package:catacutan_ff/auth_service.dart';
+import 'dart:io';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -99,6 +104,22 @@ class _HomePageState extends State<HomePage> {
                 child: ListTile(
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  leading: data['imageUrl'] != null
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            data['imageUrl'],
+                            width: 60,
+                            height: 60,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const SizedBox(
+                                    width: 60,
+                                    height: 60,
+                                    child: Icon(Icons.broken_image)),
+                          ),
+                        )
+                      : null,
                   title: Text(
                     data['name'] ?? '',
                     style: const TextStyle(
@@ -139,6 +160,32 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Future<String?> _uploadToCloudinary(XFile imageFile) async {
+    const cloudName = 'ihkquwga';
+    const uploadPreset = 'flutter_preset';
+
+    try {
+      final url = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
+      final request = http.MultipartRequest('POST', url);
+      request.fields['upload_preset'] = uploadPreset;
+
+      final bytes = await imageFile.readAsBytes();
+      request.files.add(
+        http.MultipartFile.fromBytes('file', bytes, filename: imageFile.name),
+      );
+
+      final response = await request.send();
+      if (response.statusCode == 200) {
+        final responseData = await response.stream.bytesToString();
+        final data = json.decode(responseData);
+        return data['secure_url'];
+      }
+    } catch (e) {
+      debugPrint('Cloudinary upload error: $e');
+    }
+    return null;
+  }
+
   void _confirmDelete(BuildContext context, String id) {
     showDialog(
       context: context,
@@ -166,55 +213,105 @@ class _HomePageState extends State<HomePage> {
   void _openAddDialog(BuildContext context) {
     nameCtrl.clear();
     qtyCtrl.clear();
+    XFile? selectedImage;
+    bool isUploading = false;
+    final picker = ImagePicker();
+
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Add Item'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8)),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              title: const Text('Add item'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Name',
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: qtyCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Quantity',
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (selectedImage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12.0),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: kIsWeb
+                            ? Image.network(selectedImage!.path, height: 100, width: 100, fit: BoxFit.cover)
+                            : Image.file(File(selectedImage!.path), height: 100, width: 100, fit: BoxFit.cover),
+                      ),
+                    ),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.deepPurple,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: const BorderSide(color: Colors.deepPurple, width: 1),
+                      ),
+                    ),
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('upload Image'),
+                    onPressed: () async {
+                      final picked = await picker.pickImage(source: ImageSource.gallery);
+                      if (picked != null) {
+                        setStateDialog(() {
+                          selectedImage = picked;
+                        });
+                      }
+                    },
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: qtyCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Quantity',
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            child: const Text('Cancel'),
-            onPressed: () => Navigator.pop(context),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.teal,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-            child: const Text('Save'),
-            onPressed: () {
-              if (nameCtrl.text.isNotEmpty && qtyCtrl.text.isNotEmpty) {
-                service.addItem(
-                    nameCtrl.text, int.parse(qtyCtrl.text));
-                Navigator.pop(context);
-              }
-            },
-          ),
-        ],
-      ),
+              actions: [
+                TextButton(
+                  child: const Text('Cancel'),
+                  onPressed: () => Navigator.pop(context),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: isUploading 
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : const Text('Save'),
+                  onPressed: isUploading ? null : () async {
+                    if (nameCtrl.text.isNotEmpty && qtyCtrl.text.isNotEmpty) {
+                      setStateDialog(() => isUploading = true);
+                      String? imageUrl;
+                      if (selectedImage != null) {
+                        imageUrl = await _uploadToCloudinary(selectedImage!);
+                      }
+                      await service.addItem(
+                          nameCtrl.text, int.parse(qtyCtrl.text), imageUrl: imageUrl);
+                      if (context.mounted) {
+                        Navigator.pop(context);
+                      }
+                    }
+                  },
+                ),
+              ],
+            );
+          }
+        );
+      },
     );
   }
 
@@ -222,55 +319,114 @@ class _HomePageState extends State<HomePage> {
     final data = item.data() as Map<String, dynamic>;
     nameCtrl.text = data['name'] ?? '';
     qtyCtrl.text = (data['quantity'] ?? 0).toString();
+    String? existingImageUrl = data['imageUrl'];
+    XFile? selectedImage;
+    bool isUploading = false;
+    final picker = ImagePicker();
+
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Edit Item'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8)),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              title: const Text('Edit item'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Name',
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: qtyCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Quantity',
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (selectedImage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12.0),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: kIsWeb
+                            ? Image.network(selectedImage!.path, height: 100, width: 100, fit: BoxFit.cover)
+                            : Image.file(File(selectedImage!.path), height: 100, width: 100, fit: BoxFit.cover),
+                      ),
+                    )
+                  else if (existingImageUrl != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12.0),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(existingImageUrl, height: 100, width: 100, fit: BoxFit.cover),
+                      ),
+                    ),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.deepPurple,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: const BorderSide(color: Colors.deepPurple, width: 1),
+                      ),
+                    ),
+                    icon: const Icon(Icons.upload_file),
+                    label: const Text('upload Image'),
+                    onPressed: () async {
+                      final picked = await picker.pickImage(source: ImageSource.gallery);
+                      if (picked != null) {
+                        setStateDialog(() {
+                          selectedImage = picked;
+                        });
+                      }
+                    },
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: qtyCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Quantity',
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            child: const Text('Cancel'),
-            onPressed: () => Navigator.pop(context),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-            child: const Text('Update'),
-            onPressed: () {
-              if (nameCtrl.text.isNotEmpty && qtyCtrl.text.isNotEmpty) {
-                service.updateItem(
-                    item.id, nameCtrl.text, int.parse(qtyCtrl.text));
-                Navigator.pop(context);
-              }
-            },
-          ),
-        ],
-      ),
+              actions: [
+                TextButton(
+                  child: const Text('Cancel'),
+                  onPressed: () => Navigator.pop(context),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: isUploading 
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : const Text('Update'),
+                  onPressed: isUploading ? null : () async {
+                    if (nameCtrl.text.isNotEmpty && qtyCtrl.text.isNotEmpty) {
+                      setStateDialog(() => isUploading = true);
+                      String? imageUrl = existingImageUrl;
+                      if (selectedImage != null) {
+                        imageUrl = await _uploadToCloudinary(selectedImage!);
+                      }
+                      await service.updateItem(
+                          item.id, nameCtrl.text, int.parse(qtyCtrl.text), imageUrl: imageUrl);
+                      if (context.mounted) {
+                        Navigator.pop(context);
+                      }
+                    }
+                  },
+                ),
+              ],
+            );
+          }
+        );
+      },
     );
   }
 }
