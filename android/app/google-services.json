@@ -12,7 +12,20 @@
           "package_name": "com.example.catacutan_ff"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "706757572380-4sf741uff7pl7if98ccp7lh2gvslnmls.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.catacutan_ff",
+            "certificate_hash": "4fe64621605de9cf57175ef8924ff2dae2b71bad"
+          }
+        },
+        {
+          "client_id": "706757572380-d2bm7m97a5k2l1v9rp60f51fjktpmfdm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDUbK3wv-My_xncPqqYHjA-XhueO543xnI"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "706757572380-d2bm7m97a5k2l1v9rp60f51fjktpmfdm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "706757572380-lgf49sf8dd6lg5g66udloa49o9p4gspn.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.catacutanFf"
+              }
+            }
+          ]
         }
       }
     }

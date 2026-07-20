@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:catacutan_ff/crud_service.dart';
+import 'package:catacutan_ff/auth_service.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -41,6 +42,13 @@ class _HomePageState extends State<HomePage> {
               setState(() {
                 _showFavoritesOnly = !_showFavoritesOnly;
               });
+            },
+          ),
+          IconButton(
+            tooltip: 'Logout',
+            icon: const Icon(Icons.logout, color: Colors.white),
+            onPressed: () async {
+              await AuthService().signOut();
             },
           ),
         ],

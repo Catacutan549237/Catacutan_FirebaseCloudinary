@@ -52,13 +52,14 @@ class DefaultFirebaseOptions {
     projectId: 'notes-7340c',
     storageBucket: 'notes-7340c.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBaJNeapQ0yr7nexeyuwTHwjgx9BrPiZ_A',
     appId: '1:706757572380:ios:added040f4c6299711ecd9',
     messagingSenderId: '706757572380',
     projectId: 'notes-7340c',
     storageBucket: 'notes-7340c.firebasestorage.app',
+    androidClientId: '706757572380-4sf741uff7pl7if98ccp7lh2gvslnmls.apps.googleusercontent.com',
+    iosClientId: '706757572380-lgf49sf8dd6lg5g66udloa49o9p4gspn.apps.googleusercontent.com',
     iosBundleId: 'com.example.catacutanFf',
   );
 }
